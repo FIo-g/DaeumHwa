@@ -1,7 +1,7 @@
 import { SAMPLE_WORK } from '@/lib/sample-work'
 
 const marks = [
-  { id: 'tower', chapter: 3, wrong: '열한 층', entryKey: 'jongru', note: '아홉 층!' },
+  { id: 'tower', chapter: 3, wrong: '11층', entryKey: 'jongru', note: '9층!' },
   { id: 'dagger', chapter: 3, wrong: '왼손', entryKey: 'doyunseo', note: '오른손이에요' },
   { id: 'age', chapter: 2, wrong: '19살', entryKey: 'serin', note: null },
 ]

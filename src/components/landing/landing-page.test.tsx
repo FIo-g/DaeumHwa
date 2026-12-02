@@ -14,7 +14,7 @@ it('renders the intro, sample marks, and accessible thread timeline', () => {
     /^머릿속 설정집은\s*접어 두세요\.$/,
   )
   const examples = within(document.getElementById('b-sample-result')!)
-  for (const phrase of ['열한 층', '왼손']) {
+  for (const phrase of ['11층', '왼손']) {
     expect(examples.getByText(phrase)).toBeInTheDocument()
   }
   expect(
@@ -61,7 +61,7 @@ it('starts with all three findings and only shows findings from the selected epi
   expect(results.getByRole('heading', { name: '2화 · 잿빛 종루 아래' })).toBeInTheDocument()
   expect(results.getByText('지적 1건')).toBeInTheDocument()
   expect(results.getByText('19살')).toBeInTheDocument()
-  expect(results.queryByText('열한 층')).not.toBeInTheDocument()
+  expect(results.queryByText('11층')).not.toBeInTheDocument()
 
   fireEvent.click(first)
   expect(results.getByRole('heading', { name: '1화 · 청해항 입항' })).toBeInTheDocument()

@@ -1,7 +1,7 @@
 {
   "expected": [
     { "chapter": 2, "quoteIncludes": "19살의 세린은 말없이 고개를 숙였다", "kind": "contradiction" },
-    { "chapter": 3, "quoteIncludes": "종루지기가 열한 층 꼭대기에서 손을 흔들었다", "kind": "contradiction" },
+    { "chapter": 3, "quoteIncludes": "종루지기가 11층 꼭대기에서 손을 흔들었다", "kind": "contradiction" },
     { "chapter": 3, "quoteIncludes": "윤서는 왼손에 단검을 쥐고 문 앞에 섰다", "kind": "contradiction" },
     { "chapter": 4, "quoteIncludes": "세린은 낮에 은색 열쇠를 자물쇠에 꽂았다", "kind": "contradiction" }
   ],
