@@ -124,6 +124,19 @@ describe('apiFormatFor routing', () => {
 })
 
 describe('OpencodeAiClient per-call routing', () => {
+  it('uses the Console Messages endpoint for the configured Sonnet model', async () => {
+    process.env.OPENCODE_MODEL = 'claude-sonnet-5-5'
+    process.env.OPENCODE_BASE_URL = 'https://opencode.ai/inference/anthropic'
+    const { fetchImpl, requests } = routedFetch()
+    const client = new OpencodeAiClient(createOpencodeSdk({ fetch: fetchImpl }))
+
+    const result = await client.generateObject(baseArgs)
+
+    expect(requests[0].url).toBe('https://opencode.ai/inference/anthropic/v1/messages')
+    expect(requests[0].body.model).toBe('claude-sonnet-5-5')
+    expect(result.object).toEqual({ answer: '네', score: 3 })
+  })
+
   it('sends a Responses default model and an Anthropic import model to their own endpoints', async () => {
     const { fetchImpl, requests } = routedFetch()
     const client = new OpencodeAiClient(

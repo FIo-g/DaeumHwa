@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const ENV_KEYS = ['AI_PROVIDER', 'ANTHROPIC_API_KEY', 'OPENCODE_API_KEY'] as const
+const ENV_KEYS = ['AI_PROVIDER', 'ANTHROPIC_API_KEY', 'OPENCODE_API_KEY', 'OPENAI_API_KEY'] as const
 const saved: Record<string, string | undefined> = {}
 
 beforeEach(() => {
@@ -44,6 +44,7 @@ describe('getAiProvider', () => {
   it('prefers anthropic in auto mode when both keys are set', async () => {
     process.env.ANTHROPIC_API_KEY = 'test-key'
     process.env.OPENCODE_API_KEY = 'oc-key'
+    process.env.OPENAI_API_KEY = 'oa-key'
     const { getAiProvider } = await load()
     expect(getAiProvider()).toBe('anthropic')
   })
@@ -63,6 +64,10 @@ describe('getAiProvider', () => {
     ['opencode', { OPENCODE_API_KEY: 'b' }, 'opencode'],
     ['opencode', { ANTHROPIC_API_KEY: 'a' }, 'anthropic'],
     ['opencode', {}, null],
+    ['openai', { ANTHROPIC_API_KEY: 'a', OPENCODE_API_KEY: 'b', OPENAI_API_KEY: 'c' }, 'openai'],
+    ['openai', { OPENCODE_API_KEY: 'b' }, 'opencode'],
+    ['', { OPENAI_API_KEY: 'c' }, 'openai'],
+    ['', { OPENCODE_API_KEY: 'b', OPENAI_API_KEY: 'c' }, 'opencode'],
     ['fake', {}, null],
     ['fake', { OPENCODE_API_KEY: 'b' }, 'opencode'],
   ])('AI_PROVIDER=%s with env %j resolves to %s', async (provider, env, expected) => {

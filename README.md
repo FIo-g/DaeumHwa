@@ -73,15 +73,16 @@ pnpm dev                     # http://localhost:3000
 | `ANTHROPIC_API_KEY`                        | Anthropic API 키. 서버에서만 읽습니다                                                                                                                 |
 | `ANTHROPIC_MODEL`                          | Anthropic 기본 AI 모델. 기본값은 `claude-haiku-5-5`                                                                                                   |
 | `ANTHROPIC_MODEL_IMPORT`                   | Anthropic 원고 가져오기 전용 모델. 없으면 `ANTHROPIC_MODEL`                                                                                           |
-| `OPENCODE_API_KEY`                         | OpenCode Go API 키. 서버에서만 읽습니다. `Authorization: Bearer` 로 보냅니다                                                                          |
+| `OPENCODE_API_KEY`                         | OpenCode Console 또는 Go API 키. 서버에서만 읽습니다                                                                                                  |
 | `OPENCODE_MODEL`                           | OpenCode Go 기본 AI 모델. 기본값은 `claude-haiku-5-5`. Anthropic 형식과 OpenAI(Responses) 형식 모델을 모두 씁니다. 형식은 모델 이름으로 자동 정합니다 |
 | `OPENCODE_MODEL_IMPORT`                    | OpenCode Go 원고 가져오기 전용 모델. 없으면 `OPENCODE_MODEL`                                                                                          |
 | `OPENCODE_BASE_URL`                        | OpenCode Go Anthropic 형식 주소 재정의. 기본값은 `https://opencode.ai/inference/go/anthropic`                                                         |
 | `OPENCODE_OPENAI_BASE_URL`                 | OpenCode Go OpenAI(Responses) 형식 주소 재정의. 기본값은 `https://opencode.ai/inference/go/openai/v1`                                                 |
 | `OPENCODE_API_FORMAT`                      | `anthropic` 또는 `responses` 로 모든 OpenCode 모델의 API 형식을 강제합니다. 비우면 모델 이름으로 정합니다. 다른 값은 무시합니다                       |
-| `AI_PROVIDER`                              | `anthropic`, `opencode` 중 하나를 강제합니다. 그 밖의 값은 무시합니다. 비워 두면 `ANTHROPIC_API_KEY`, 다음으로 `OPENCODE_API_KEY` 유무로 정합니다     |
-| `AI_DAILY_TOKEN_LIMIT`                     | 사용자당 하루 AI 토큰 한도. 기본값은 3,000,000. `0` 또는 음수로 설정하면 하루 한도가 없습니다.                                                         |
-| `AI_GLOBAL_DAILY_TOKEN_LIMIT`              | 전체 사용자의 하루 AI 토큰 한도(한국 시간 기준). 비워 두거나 0 이하로 설정하면 제한 없음                                                               |
+| `OPENAI_API_KEY`                           | OpenAI API 키. 서버에서만 읽습니다                                                                                                                    |
+| `AI_PROVIDER`                              | `anthropic`, `opencode`, `openai` 중 하나를 선택합니다. 비우면 키가 있는 공급자를 이 순서로 고릅니다                                                  |
+| `AI_DAILY_TOKEN_LIMIT`                     | 사용자당 하루 AI 토큰 한도. 기본값은 3,000,000. `0` 또는 음수로 설정하면 하루 한도가 없습니다.                                                        |
+| `AI_GLOBAL_DAILY_TOKEN_LIMIT`              | 전체 사용자의 하루 AI 토큰 한도(한국 시간 기준). 비워 두거나 0 이하로 설정하면 제한 없음                                                              |
 | `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY` | 원고 가져오기 백그라운드 작업용 (선택). `INNGEST_DEV` 를 쓰지 않으면 서명 키도 필요합니다                                                             |
 | `INNGEST_DEV`                              | `1` 이면 Inngest 로컬 개발 서버를 씁니다 (선택). `1` 이외의 값(`true` 등)은 인식하지 않습니다                                                         |
 
@@ -102,9 +103,10 @@ AI 연재 보조에 쓰는 설정입니다. 모두 선택이며, 비워 두면 �
 
 ### AI 공급자
 
-- `ANTHROPIC_API_KEY` 와 `OPENCODE_API_KEY` 가 모두 없으면 AI 기능은 쓸 수 없습니다. AI 기능을 실행하면 `AI 키가 설정되지 않아 AI 기능을 쓸 수 없습니다.` 메시지가 뜨고, 화면 상단에는 `AI 키가 설정되지 않았습니다. ANTHROPIC_API_KEY 또는 OPENCODE_API_KEY를 설정하면 AI 기능을 쓸 수 있습니다.` 안내가 뜹니다. 나머지 화면은 그대로 쓸 수 있습니다.
-- AI를 쓰려면 `ANTHROPIC_API_KEY` 또는 `OPENCODE_API_KEY` 중 하나를 설정합니다. 둘 다 있으면 Anthropic을 씁니다. OpenCode를 우선하려면 `AI_PROVIDER=opencode` 를 설정합니다.
-- 기본 모델은 두 공급자 모두 `claude-haiku-5-5` 입니다. 원고 가져오기만 다른 모델을 쓰게 하려면 `ANTHROPIC_MODEL_IMPORT` 또는 `OPENCODE_MODEL_IMPORT` 를 설정합니다.
+- AI 기능을 쓰려면 `ANTHROPIC_API_KEY`, `OPENCODE_API_KEY`, `OPENAI_API_KEY` 중 하나 이상을 설정합니다.
+- Anthropic과 기존 OpenCode 설정의 기본 모델은 `claude-haiku-5-5` 입니다. 원고 가져오기 전용 모델은 `ANTHROPIC_MODEL_IMPORT` 또는 `OPENCODE_MODEL_IMPORT` 로 설정합니다.
+- OpenCode Console에서 Sonnet을 쓰려면 `AI_PROVIDER=opencode`, `OPENCODE_MODEL=claude-sonnet-5-5`, `OPENCODE_BASE_URL=https://opencode.ai/inference/anthropic` 을 설정합니다. Console 종량제 사용량으로 청구됩니다.
+- `AI_PROVIDER=openai` 는 OpenAI Responses API의 `gpt-6.2-sol` 을 사용합니다. 원고 가져오기를 포함한 모든 호출의 추론 강도는 `medium` 입니다.
 - OpenCode Go 는 두 가지 API 형식을 씁니다. Anthropic 호환(`/v1/messages`)과 OpenAI Responses(`/responses`)입니다. 호출마다 모델 이름으로 형식을 고르므로, `OPENCODE_MODEL` 과 `OPENCODE_MODEL_IMPORT` 가 서로 다른 형식이어도 됩니다. `OPENCODE_API_FORMAT` 으로 모든 모델의 형식을 강제할 수 있습니다.
 - Anthropic 형식 모델: `claude-haiku-5-5`, `qwen3.8-flash`, `qwen3.8-max`, `minimax-m3`, `qwen3.7-plus`. 게이트웨이가 구조화 출력(`output_config`)을 거부하거나 JSON이 아닌 답을 주면 한 번 JSON 텍스트 모드로 다시 요청합니다. `qwen3.7-plus` 는 처음부터 JSON 텍스트 모드로 요청합니다.
 - OpenAI Responses 형식 모델: `gpt-6-luna`, `gpt-5.6-luna`, `grok-4.7`, `muse-spark-1.3-contributor`, `muse-spark-1.2-contributor`. 이름이 `gpt-`, `grok-`, `muse-` 로 시작하면 이 형식으로 보냅니다. 구조화 출력이 거부되면 JSON 텍스트 모드로, 추론 설정(`reasoning`)이 거부되면 추론 설정 없이 한 번 다시 요청합니다.

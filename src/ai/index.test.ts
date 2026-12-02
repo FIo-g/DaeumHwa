@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 import { getAiClient, getDefaultModel, getImportModel, setAiClientForTests } from '@/ai'
 import { AnthropicAiClient } from '@/ai/anthropic'
 import { OpencodeAiClient } from '@/ai/opencode'
@@ -9,6 +10,7 @@ const ENV_KEYS = [
   'AI_PROVIDER',
   'ANTHROPIC_API_KEY',
   'OPENCODE_API_KEY',
+  'OPENAI_API_KEY',
   'ANTHROPIC_MODEL',
   'ANTHROPIC_MODEL_IMPORT',
   'OPENCODE_MODEL',
@@ -26,6 +28,7 @@ beforeEach(() => {
 
 afterEach(() => {
   setAiClientForTests(null)
+  vi.unstubAllGlobals()
   for (const key of ENV_KEYS) {
     if (saved[key] === undefined) delete process.env[key]
     else process.env[key] = saved[key]
@@ -33,7 +36,7 @@ afterEach(() => {
 })
 
 describe('default and import models', () => {
-  it('default to claude-haiku-5-5 in every provider when no model env is set', () => {
+  it('defaults to claude-haiku-5-5 for Anthropic and OpenCode', () => {
     expect(getDefaultModel()).toBe('claude-haiku-5-5')
     expect(getImportModel()).toBe('claude-haiku-5-5')
 
@@ -121,6 +124,50 @@ describe('getAiClient', () => {
     process.env.AI_PROVIDER = 'opencode'
     process.env.ANTHROPIC_API_KEY = 'a'
     expect(getAiClient()).toBeInstanceOf(AnthropicAiClient)
+  })
+
+  it('sends Sol requests with medium reasoning directly to OpenAI', async () => {
+    process.env.AI_PROVIDER = 'openai'
+    process.env.ANTHROPIC_API_KEY = 'a'
+    process.env.OPENAI_API_KEY = 'openai-test-key'
+    const fetchImpl = vi.fn<typeof fetch>(async () =>
+      Response.json({
+        status: 'completed',
+        output: [{ type: 'message', content: [{ type: 'output_text', text: '{"answer":"네"}' }] }],
+      }),
+    )
+    vi.stubGlobal('fetch', fetchImpl)
+
+    const client = getAiClient()
+    expect(client.provider).toBe('openai')
+    expect(client.defaultModel).toBe('gpt-6.2-sol')
+    expect(getDefaultModel()).toBe(client.defaultModel)
+    expect(getImportModel()).toBe(client.defaultModel)
+    const args = {
+      system: '시스템',
+      prompt: '질문',
+      schema: z.object({ answer: z.string() }),
+      effort: 'low',
+      maxTokens: 500,
+      task: { name: 'proofread', input: {} },
+    } as const
+    const result = await client.generateObject(args)
+
+    expect(result.object).toEqual({ answer: '네' })
+    const [url, request] = fetchImpl.mock.calls[0]
+    expect(url).toBe('https://api.openai.com/v1/responses')
+    expect(new Headers(request?.headers).get('authorization')).toBe('Bearer openai-test-key')
+    expect(JSON.parse(String(request?.body))).toMatchObject({
+      model: 'gpt-6.2-sol',
+      reasoning: { effort: 'medium' },
+      store: false,
+    })
+
+    fetchImpl.mockResolvedValueOnce(
+      Response.json({ error: { message: 'reasoning effort rejected' } }, { status: 400 }),
+    )
+    await expect(client.generateObject(args)).rejects.toThrow('HTTP 400')
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
   })
 
   it('an unknown AI_PROVIDER=fake falls back to the key-based provider', () => {

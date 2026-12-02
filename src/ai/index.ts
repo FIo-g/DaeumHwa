@@ -3,6 +3,7 @@ import { AppError } from '@/lib/errors'
 import { AnthropicAiClient } from '@/ai/anthropic'
 import { OpencodeAiClient } from '@/ai/opencode'
 import { providerDefaultModel, providerImportModel } from '@/ai/models'
+import { ResponsesAiClient } from '@/ai/responses'
 import type { AiClient } from '@/ai/types'
 
 let cached: AiClient | null = null
@@ -14,6 +15,15 @@ export function getAiClient(): AiClient {
   if (!cached) {
     const provider = getAiProvider()
     if (provider === null) throw new AppError('AI_ERROR', AI_KEY_MISSING_MESSAGE)
+    if (provider === 'openai') {
+      cached = new ResponsesAiClient({
+        provider,
+        baseUrl: 'https://api.openai.com/v1',
+        apiKey: process.env.OPENAI_API_KEY?.trim() || null,
+        defaultModel: providerDefaultModel(provider),
+      })
+      return cached
+    }
     cached = provider === 'opencode' ? new OpencodeAiClient() : new AnthropicAiClient()
   }
   return cached
@@ -25,7 +35,7 @@ export function setAiClientForTests(client: AiClient | null): void {
   cached = null
 }
 
-/** Default model for interactive tasks (claude-haiku-5-5 unless the provider's model env var is set). */
+/** Default model for interactive tasks. */
 export function getDefaultModel(): string {
   return providerDefaultModel(getAiProvider())
 }

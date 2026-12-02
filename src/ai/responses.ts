@@ -37,6 +37,7 @@ const DEFAULT_RETRY_BASE_MS = 500
 const MAX_RETRY_DELAY_MS = 20_000
 
 export interface ResponsesClientOptions {
+  provider?: 'opencode' | 'openai'
   /** Base URL that `/responses` is appended to, e.g. https://opencode.ai/inference/go/openai/v1. */
   baseUrl: string
   /** Sent as `Authorization: Bearer`. Omitted when null. */
@@ -101,7 +102,7 @@ class UnstructuredAnswer extends Error {
  * Korean AI_ERROR messages, and billed usage on errors.
  */
 export class ResponsesAiClient implements AiClient {
-  readonly provider = 'opencode' as const
+  readonly provider: 'opencode' | 'openai'
   readonly defaultModel: string
   private readonly baseUrl: string
   private readonly apiKey: string | null
@@ -115,6 +116,7 @@ export class ResponsesAiClient implements AiClient {
   private readonly plainModels = new Set<string>()
 
   constructor(options: ResponsesClientOptions) {
+    this.provider = options.provider ?? 'opencode'
     this.baseUrl = options.baseUrl.replace(/\/+$/, '')
     this.apiKey = options.apiKey
     this.headers = options.headers ?? {}
@@ -141,7 +143,7 @@ export class ResponsesAiClient implements AiClient {
         return { ...result, usage: addUsage(billed, result.usage) }
       } catch (error) {
         billed = addUsage(billed, attemptUsage(error))
-        const next = nextMode(error, mode)
+        const next = nextMode(error, mode, this.provider === 'opencode')
         if (!next) throw failure(error, billed, args.signal)
         mode = next
       }
@@ -212,7 +214,11 @@ export class ResponsesAiClient implements AiClient {
       max_output_tokens: args.maxTokens,
       store: false,
     }
-    if (mode.reasoning) body.reasoning = { effort: reasoningEffortFor(args.effort) }
+    if (mode.reasoning) {
+      body.reasoning = {
+        effort: this.provider === 'openai' ? 'medium' : reasoningEffortFor(args.effort),
+      }
+    }
     if (args.cacheKey && isPromptCacheKeyEnabled()) body.prompt_cache_key = args.cacheKey
     if (isCacheRetentionEnabled()) body.prompt_cache_retention = '24h'
     return body
@@ -265,7 +271,12 @@ export class ResponsesAiClient implements AiClient {
       return await this.streamOnce(args, model, channel, withReasoning)
     } catch (error) {
       // Only before any text reached the caller, so the retry cannot repeat output.
-      if (withReasoning && !channel.started && isReasoningRejection(error)) {
+      if (
+        this.provider === 'opencode' &&
+        withReasoning &&
+        !channel.started &&
+        isReasoningRejection(error)
+      ) {
         try {
           const result = await this.streamOnce(args, model, channel, false)
           this.plainModels.add(model)
@@ -457,11 +468,11 @@ function isUsage(value: unknown): value is AiUsage {
 }
 
 /** Decides the retry for a failed attempt, or null when the error is final. */
-function nextMode(error: unknown, mode: Mode): Mode | null {
+function nextMode(error: unknown, mode: Mode, allowReasoningFallback: boolean): Mode | null {
   if (error instanceof UnstructuredAnswer) return mode.json ? null : { ...mode, json: true }
   if (error instanceof HttpRejection && error.status === 400) {
     if (!mode.json && FORMAT_REJECTED.test(error.detail)) return { ...mode, json: true }
-    if (mode.reasoning && REASONING_REJECTED.test(error.detail)) {
+    if (allowReasoningFallback && mode.reasoning && REASONING_REJECTED.test(error.detail)) {
       return { ...mode, reasoning: false }
     }
   }
