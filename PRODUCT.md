@@ -57,7 +57,7 @@ Do not call the sample work or the approval step unique; StoryBench has both.
 
 ## Evidence on Hand
 
-- Sample work 잿빛 종루 with 3 planted errors (2화 age 19 vs 16, 3화 열한 층 vs 9층, 3화 left vs right hand); all 3 were found on prod with wiki-original evidence (2026-11-03).
+- Sample work 잿빛 종루 with 3 planted errors (2화 age 19 vs 16, 3화 11층 vs 9층, 3화 left vs right hand); all 3 were found on prod with wiki-original evidence (2026-11-03).
 - Accuracy and harness measurements in `docs/eval/harness/` and `docs/eval/`.
 - Prod screenshots in `~/Desktop/daeumhwa-shots/`.
 - Absent, must not be fabricated: testimonials, user counts, customer names, pricing, partner logos, press.

@@ -219,20 +219,20 @@ describe('actions', () => {
 
 describe('proof and scroll', () => {
   it('replays the ring without replacing the marked word', () => {
-    const { rerender } = render(<ProofRing replayKey={0}>열한 층</ProofRing>)
-    const phrase = screen.getByText('열한 층')
+    const { rerender } = render(<ProofRing replayKey={0}>11층</ProofRing>)
+    const phrase = screen.getByText('11층')
     const first = phrase.querySelector('svg')
     expect(first).toHaveAttribute('aria-hidden', 'true')
     expect(first?.querySelector('path')).toHaveAttribute('pathLength', '100')
-    rerender(<ProofRing replayKey={1}>열한 층</ProofRing>)
-    expect(screen.getByText('열한 층')).toBe(phrase)
+    rerender(<ProofRing replayKey={1}>11층</ProofRing>)
+    expect(screen.getByText('11층')).toBe(phrase)
     expect(phrase.querySelector('svg')).not.toBe(first)
   })
 
   it.each([ProofUnderline, ProofStrike])(
     'marks flowing text with a per-line rule for %p',
     (Mark) => {
-      const text = '종루지기가 열한 층 꼭대기에서 손을 흔들었다.'
+      const text = '종루지기가 11층 꼭대기에서 손을 흔들었다.'
       const { rerender } = render(<Mark replayKey={0}>{text}</Mark>)
       const rule = screen.getByText(text)
       const phrase = rule.parentElement
